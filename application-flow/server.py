@@ -661,6 +661,9 @@ if __name__ == "__main__":
         if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048:
             print(f"Port {address[1]} is already in use. Close the other server or choose another port with PORT=8001.")
             raise SystemExit(1) from exc
+        if exc.errno == errno.EACCES or getattr(exc, "winerror", None) == 10013:
+            print(f"Permission was denied opening port {address[1]}. If another service is using it, choose another port (for example PORT=8002); otherwise check local firewall settings.")
+            raise SystemExit(1) from exc
         raise
     print(f"Application flow demo: http://{address[0]}:{address[1]}/application-flow/login.html")
     print(f"SQLite demo database: {DB_PATH}")
