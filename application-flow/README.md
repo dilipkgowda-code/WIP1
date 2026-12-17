@@ -39,7 +39,7 @@ To send confirmation and application update emails, copy the repository's `.env.
 
 - `GET /api/health` — server status.
 - `GET /api/jobs`, `POST /api/jobs`, `PATCH /api/jobs/{jobId}` — list, create, and update roles and screening criteria; role references are immutable, and `enabled` must be a Boolean.
-- `GET /api/applications?q=python%20AND%20(risk%20OR%20payments)&stage=Screening&jobId=FIN-ROLE-001` — search/filter applications with `AND`, `OR`, `NOT`, parentheses, and quoted phrases.
+- `GET /api/applications?q=python%20AND%20(risk%20OR%20payments)&stage=Screening&jobId=FIN-ROLE-001` — search/filter applications with `AND`, `OR`, `NOT`, parentheses, and quoted phrases. Empty and unterminated quoted phrases are rejected.
 - `POST /api/applications` — submit an application and resume for an existing enabled role; the server uses the saved role title and rejects disabled or unknown roles. Sends receipt email when SMTP is configured.
 - `PATCH /api/applications/{id}` — update stage, interview, or candidate-facing outcome; sends an update email when SMTP is configured.
 - `POST /api/applications/{id}/notifications/retry` — retry the confirmation or latest candidate-facing update after SMTP is configured; already-sent notifications cannot be duplicated through this route.
