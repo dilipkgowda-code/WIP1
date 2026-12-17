@@ -140,7 +140,15 @@ class BooleanSearch:
         if token is None or token in ("AND", "OR", ")"):
             raise ValueError("Expected a search term in Boolean search")
         raw = self.take()
-        return ("TERM", raw[1:-1] if raw.startswith('"') and raw.endswith('"') else raw)
+        if raw.startswith('"'):
+            if len(raw) < 2 or not raw.endswith('"'):
+                raise ValueError("Quoted phrases must have a closing quotation mark")
+            term = raw[1:-1].strip()
+            if not term:
+                raise ValueError("Quoted phrases cannot be empty")
+        else:
+            term = raw
+        return ("TERM", term)
 
     @staticmethod
     def matches(node, text: str) -> bool:
