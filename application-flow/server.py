@@ -296,6 +296,8 @@ def send_confirmation(record: dict) -> dict:
         record["candidateEmail"], f"Application received: {record['jobTitle']}", body,
         "Confirmation",
     )
+
+
 def format_candidate_time(value: str) -> str:
     """Render ATS interview timestamps for candidates in India Standard Time."""
     try:
