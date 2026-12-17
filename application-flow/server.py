@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import errno
 import json
 import os
 import re
@@ -644,10 +645,23 @@ class Handler(SimpleHTTPRequestHandler):
         print("%s - %s" % (self.log_date_time_string(), format % args))
 
 
+def listen_address() -> tuple[str, int]:
+    """Use Catalyst's assigned port in the cloud; keep local development loopback-only."""
+    catalyst_port = os.getenv("X_ZOHO_CATALYST_LISTEN_PORT")
+    if catalyst_port:
+        return ("0.0.0.0", int(catalyst_port))
+    return ("127.0.0.1", int(os.getenv("PORT", "8000")))
+
+
 if __name__ == "__main__":
-    runtime_port = os.getenv("X_ZOHO_CATALYST_LISTEN_PORT") or os.getenv("PORT")
-    address = ("0.0.0.0", int(runtime_port)) if runtime_port else ("127.0.0.1", 8000)
-    server = ThreadingHTTPServer(address, Handler)
+    address = listen_address()
+    try:
+        server = ThreadingHTTPServer(address, Handler)
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048:
+            print(f"Port {address[1]} is already in use. Close the other server or choose another port with PORT=8001.")
+            raise SystemExit(1) from exc
+        raise
     print(f"Application flow demo: http://{address[0]}:{address[1]}/application-flow/login.html")
     print(f"SQLite demo database: {DB_PATH}")
     print("Use fictional candidate data only. Ctrl+C to stop.")
