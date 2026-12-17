@@ -33,7 +33,7 @@ All pages and API routes use the same local origin. Do not start a separate stat
 
 The server creates `application-flow/data/application-flow.sqlite3` on first start. It stores roles, applicant records, uploaded resumes, and the learning prototype's progress/questions/assignment state. Set `WIP_DATABASE_PATH` to use a different local SQLite file. The database folder and SQLite files are excluded from Git.
 
-To send confirmation and application update emails, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` as environment variables before starting the server. Set `SMTP_USE_SSL=true` only when the provider requires implicit TLS. Without SMTP configuration, applications and workflow changes still save, and the API reports email delivery as `not_configured`.
+To send confirmation and application update emails, copy the repository's `.env.example` to `.env` and fill in the SMTP settings supplied by your email provider. The launcher loads those settings for the server. `.env` is excluded from Git; never commit real credentials. Set `SMTP_USE_SSL=true` for providers that require implicit TLS (commonly port 465); the default uses STARTTLS (commonly port 587). Without SMTP configuration, applications and workflow changes still save, and the API reports email delivery as `not_configured`.
 
 ## API routes
 
