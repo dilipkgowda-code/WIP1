@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<header><a href="../wip_login_web.html">← Back to WIP home</a></header>
+<header><a href="login.html">← Back to sign in</a></header>
 <main>
 <h1>Candidate application</h1><p class="intro">Complete your role application and attach your resume. Required fields are marked.</p>
 <form id="applicationForm">
@@ -19,7 +19,7 @@
 <div class="field"><label for="candidateName">Full name *</label><input id="candidateName" name="candidateName" autocomplete="name" required></div>
 <div class="field"><label for="candidateEmail">Email *</label><input id="candidateEmail" name="candidateEmail" type="email" autocomplete="email" required></div>
 <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
-<div class="field"><label for="resumeFile">Resume upload (PDF, DOC, DOCX; max 5 MB) *</label><input id="resumeFile" name="resumeFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required><small class="hint">The demo keeps uploaded files in memory until the server stops.</small></div>
+<div class="field"><label for="resumeFile">Resume upload (PDF, DOC, DOCX; max 5 MB) *</label><input id="resumeFile" name="resumeFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required><small class="hint">The prototype stores resumes in the local SQLite database. Use a sample resume only.</small></div>
 </div></section>
 <section class="card"><h2>Qualifications</h2><p class="hint">Add relevant degrees or professional qualifications, awarding institution, and dates.</p><div id="educationList"></div><button class="btn alt" id="addEducation" type="button">＋ Add qualification</button></section>
 <section class="card"><h2>Skills and expertise</h2><div class="grid"><div class="field wide"><label for="skills">Key skills * (comma separated)</label><textarea id="skills" name="skills" required placeholder="Credit risk, Python, KYC, SQL"></textarea></div><div class="field wide"><label for="expertise">Area of expertise</label><input id="expertise" name="expertise" placeholder="Payments, fraud analytics, etc."></div></div></section>
@@ -34,6 +34,7 @@
 <p class="hint">Have Indian employment counsel review the eligibility wording, retention periods, and applicant privacy notice before production use.</p></section>
 <button class="btn" type="submit">Submit application</button> <span id="status" class="status" role="status" aria-live="polite"></span>
 </form>
+<p class="hint"><a href="candidate-tracking.html">Already applied? View your application status</a></p>
 </main>
 <template id="educationTemplate"><div class="repeat"><div class="repeat-head"><strong>Qualification</strong><button class="btn remove" type="button">Remove</button></div><div class="grid">
 <div class="field"><label>Qualification / degree *</label><input data-key="qualification" required placeholder="B.Com, MBA Finance"></div><div class="field"><label>University / institution *</label><input data-key="institution" required></div>
@@ -69,3 +70,5 @@ document.querySelector('#applicationForm').addEventListener('submit',async event
 </script>
 </body>
 </html>
+
+
