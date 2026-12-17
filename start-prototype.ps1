@@ -48,11 +48,18 @@ if (-not $python) {
     throw "Python was not found. Install Python 3.10 or later, then run this script again."
 }
 
+$port = 8000
+if ($env:PORT) {
+    if (-not [int]::TryParse($env:PORT, [ref]$port) -or $port -lt 1 -or $port -gt 65535) {
+        throw "PORT must be a number from 1 to 65535."
+    }
+}
+
 Push-Location $repoRoot
 try {
     Write-Host "Using $python"
     & $python --version
-    Write-Host "Starting the WIP prototype at http://127.0.0.1:8000/application-flow/login.html"
+    Write-Host "Starting the WIP prototype at http://127.0.0.1:$port/application-flow/login.html"
     Write-Host "Keep this window open while using the prototype. Press Ctrl+C to stop."
     & $python "application-flow/server.py"
     if ($LASTEXITCODE -ne 0) {
