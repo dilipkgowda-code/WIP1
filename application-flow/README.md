@@ -8,7 +8,7 @@ From the repository root, open PowerShell and start the prototype:
 .\start-prototype.ps1
 ```
 
-The launcher finds an installed Python runtime and starts the API and static-file server together. Keep the PowerShell window open while using the prototype; press `Ctrl+C` to stop it. Open `http://127.0.0.1:8000/application-flow/login.html`. This is the shared entry point for the candidate, hirer, learner, and assessor demo routes.
+The launcher finds an installed Python runtime and starts the API and static-file server together. Keep the PowerShell window open while using the prototype; press `Ctrl+C` to stop it. Open `http://127.0.0.1:8000/application-flow/login.html`. This is the shared entry point for the candidate, hirer, learner, and assessor demo routes. If port 8000 is already in use, set another local port before starting, for example `$env:PORT = "8001"`.
 
 ## Main screens
 
