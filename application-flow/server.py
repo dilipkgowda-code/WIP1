@@ -244,44 +244,58 @@ def screen_candidate(candidate: dict, job: dict) -> dict:
     }
 
 
-def send_confirmation(record: dict) -> dict:
-    """Send a candidate receipt email when SMTP environment settings are configured."""
-    host = os.getenv("SMTP_HOST")
-    sender = os.getenv("SMTP_FROM")
+def send_email(recipient: str, subject: str, body: str, purpose: str) -> dict:
+    """Attempt an SMTP send without letting mail configuration break an application request."""
+    host = os.getenv("SMTP_HOST", "").strip()
+    sender = os.getenv("SMTP_FROM", "").strip()
     if not host or not sender:
         return {"status": "not_configured", "sentAt": None}
-    message = EmailMessage()
-    message["Subject"] = f"Application received: {record['jobTitle']}"
-    message["From"] = sender
-    message["To"] = record["candidateEmail"]
-    message.set_content(
+    try:
+        port = int(os.getenv("SMTP_PORT", "587").strip())
+        if not 1 <= port <= 65535:
+            raise ValueError("SMTP port is outside the valid range")
+        username = os.getenv("SMTP_USER", "").strip()
+        password = os.getenv("SMTP_PASSWORD", "")
+        use_ssl_value = os.getenv("SMTP_USE_SSL", "false").strip().lower()
+        if use_ssl_value not in {"true", "false"}:
+            raise ValueError("SMTP_USE_SSL must be true or false")
+        if username and not password:
+            raise ValueError("SMTP password is required when a username is set")
+
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = sender
+        message["To"] = recipient
+        message.set_content(body)
+        if use_ssl_value == "true":
+            with smtplib.SMTP_SSL(host, port, timeout=15) as client:
+                if username:
+                    client.login(username, password)
+                client.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=15) as client:
+                client.starttls()
+                if username:
+                    client.login(username, password)
+                client.send_message(message)
+        return {"status": "sent", "sentAt": now_iso()}
+    except Exception as exc:
+        print(f"{purpose} email delivery failed: {type(exc).__name__}")
+        return {"status": "failed", "sentAt": None, "detail": "Email provider delivery failed"}
+
+
+def send_confirmation(record: dict) -> dict:
+    """Send a candidate receipt email when SMTP environment settings are configured."""
+    body = (
         f"Hello {record['candidateName']},\n\n"
         f"We have received your application for {record['jobTitle']} "
         f"(reference {record['id']}). The hiring team will review it and update you.\n\n"
         "Regards,\nTalent Acquisition"
     )
-    port = int(os.getenv("SMTP_PORT", "587"))
-    username = os.getenv("SMTP_USER")
-    password = os.getenv("SMTP_PASSWORD")
-    timeout = 15
-    try:
-        if os.getenv("SMTP_USE_SSL", "false").lower() == "true":
-            with smtplib.SMTP_SSL(host, port, timeout=timeout) as client:
-                if username:
-                    client.login(username, password or "")
-                client.send_message(message)
-        else:
-            with smtplib.SMTP(host, port, timeout=timeout) as client:
-                client.starttls()
-                if username:
-                    client.login(username, password or "")
-                client.send_message(message)
-        return {"status": "sent", "sentAt": now_iso()}
-    except Exception as exc:
-        print(f"Confirmation email delivery failed: {type(exc).__name__}")
-        return {"status": "failed", "sentAt": None, "detail": "Email provider delivery failed"}
-
-
+    return send_email(
+        record["candidateEmail"], f"Application received: {record['jobTitle']}", body,
+        "Confirmation",
+    )
 def format_candidate_time(value: str) -> str:
     """Render ATS interview timestamps for candidates in India Standard Time."""
     try:
@@ -296,14 +310,6 @@ def format_candidate_time(value: str) -> str:
 
 def send_candidate_update(record: dict, updates: list[str]) -> dict:
     """Send the candidate a status/interview/outcome update when SMTP is configured."""
-    host = os.getenv("SMTP_HOST")
-    sender = os.getenv("SMTP_FROM")
-    if not host or not sender:
-        return {"status": "not_configured", "sentAt": None}
-    message = EmailMessage()
-    message["Subject"] = f"Update on your application: {record['jobTitle']}"
-    message["From"] = sender
-    message["To"] = record["candidateEmail"]
     body = (
         f"Hello {record['candidateName']},\n\n"
         f"There is an update on your application for {record['jobTitle']} "
@@ -311,26 +317,10 @@ def send_candidate_update(record: dict, updates: list[str]) -> dict:
         + "\n".join(f"- {update}" for update in updates)
         + "\n\nRegards,\nTalent Acquisition"
     )
-    message.set_content(body)
-    port = int(os.getenv("SMTP_PORT", "587"))
-    username = os.getenv("SMTP_USER")
-    password = os.getenv("SMTP_PASSWORD")
-    try:
-        if os.getenv("SMTP_USE_SSL", "false").lower() == "true":
-            with smtplib.SMTP_SSL(host, port, timeout=15) as client:
-                if username:
-                    client.login(username, password or "")
-                client.send_message(message)
-        else:
-            with smtplib.SMTP(host, port, timeout=15) as client:
-                client.starttls()
-                if username:
-                    client.login(username, password or "")
-                client.send_message(message)
-        return {"status": "sent", "sentAt": now_iso()}
-    except Exception as exc:
-        print(f"Candidate update email delivery failed: {type(exc).__name__}")
-        return {"status": "failed", "sentAt": None, "detail": "Email provider delivery failed"}
+    return send_email(
+        record["candidateEmail"], f"Update on your application: {record['jobTitle']}", body,
+        "Candidate update",
+    )
 
 
 def now_iso() -> str:
