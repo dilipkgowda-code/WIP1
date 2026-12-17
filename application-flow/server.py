@@ -199,6 +199,7 @@ def build_job(payload: dict, existing: dict | None = None) -> dict:
         "jobTitle": title,
         "department": str(payload.get("department", (existing or {}).get("department", ""))).strip(),
         "experienceLevel": str(payload.get("experienceLevel", (existing or {}).get("experienceLevel", ""))).strip(),
+        "expertise": str(payload.get("expertise", (existing or {}).get("expertise", ""))).strip(),
         "description": str(payload.get("description", (existing or {}).get("description", ""))).strip(),
         "enabled": bool(payload.get("enabled", (existing or {}).get("enabled", True))),
         "screeningCriteria": {
