@@ -1,8 +1,9 @@
-# Product backlog — Sprint 0 draft
+# Product backlog — working list
 
-**Status:** Initial, unrefined draft for Product Owner review  
+**Status:** Reopened for the one-week prototype sprint  
 **Product:** WIP — workforce intelligence platform  
-**Sprint:** 0 (discovery and backlog refinement; Sprint 1 has not been planned)
+**Active sprint:** 17–24 December 2026; goal and day plan are in `SPRINT_2026-12-17.md`  
+**Backlog note:** Earlier Sprint 0 and Sprint 1 draft sections below are historical planning context; the dated restart sprint is the active commitment.
 
 ## Product vision
 
@@ -10,9 +11,9 @@ As an end user, I want one workforce platform that helps my organization hire, t
 
 The product concept combines recruitment assessment, learning management, and behavioral assessment/coaching. It should connect business goals to required competencies, assessment, learning recommendations, practice, coaching, feedback, behavior change, performance measurement, and continuous improvement.
 
-## Backlog rules for this draft
+## Backlog rules
 
-- Priority is provisional and describes likely value/order for discovery; it is not a Sprint 1 commitment.
+- Priority is provisional and describes likely value/order for discovery; only items listed in the active sprint plan are committed for this week.
 - Story points, delivery dates, and technical designs remain unset until refinement.
 - “Fintech” is the first sample customer context used in the current screens. Confirm whether it is also the first target pilot segment.
 - The current HTML screens are interaction prototypes. They do not establish production security, persistence, or working integrations.
@@ -198,7 +199,7 @@ Acceptance criteria:
 - The system does not automatically reject or make employment decisions.
 - Privacy, bias, explainability, and applicable legal requirements are reviewed before any pilot.
 
-## Sprint 0 refinement topics
+## Open product refinement topics
 
 Resolve these with the Product Owner before selecting Sprint 1 work:
 
@@ -213,20 +214,21 @@ Resolve these with the Product Owner before selecting Sprint 1 work:
 9. **Hosting and service expectations:** What data residency, availability, recovery, support, and security requirements must be met for the pilot?
 10. **AI boundary:** Which AI ideas should remain discovery-only until customer evidence and safeguards are available?
 
-## Ready for Sprint 1 checklist (proposed)
+## Refinement checklist for future sprint selection
 
-A backlog item can be considered for Sprint 1 after the Product Owner and development team agree on its user outcome, acceptance criteria, dependencies, data/privacy implications, and how it will be verified. The Sprint Goal, selected items, and estimates will be recorded only after refinement.
+A backlog item can enter a future sprint after the Product Owner and development team agree on its user outcome, acceptance criteria, dependencies, data/privacy implications, and verification. The one-week prototype sprint scope is recorded in `SPRINT_2026-12-17.md`.
 
-## Sprint 1 direction (candidate; not yet committed)
+## Earlier Sprint 1 direction (historical draft)
 
 The Product Owner’s current direction is to focus Sprint 1 on the hirer application portal, including job posting, candidate-facing application/submission, Boolean skill search, application tracking, interview scheduling, interview results, and automatic candidate messages. WIP-003 (role administration) and WIP-004 (application portal and applicant workflow) are the likely backlog items to refine.
 
 **Proposed Sprint Goal:** Let a hirer publish a role and manage an application through candidate notification, skill-based search, interview scheduling, and a recorded interview result.
 
-Refine the smallest end-to-end slice, role/application fields, Boolean search behavior, applicant stages, interview workflow, message channel/templates, persistence/security boundary, and verification method before Sprint Planning. This is a proposed goal, not a Sprint 1 plan or commitment.
+This proposal was not a Sprint commitment. The current one-week prototype goal and boundary are recorded in `SPRINT_2026-12-17.md`.
 
 ## Source context
 
 - `LEAPOne Workforce Intelligence System.pptx`: Hire, Train, Develop, Retain; recruitment assessment, learning management, and behavioral development; continuous improvement and business impact.
 - `Workforce intelligence platform.docx`: connect business goals to competencies, assessment, learning recommendation, practice, coaching, feedback, behavior change, performance measurement, and business impact.
 - Prior product discussions: fintech sample customer, role administration, candidate/assessor learning spaces, onboarding, buddy and inter-department orientation, voluntary learning, approved video/PDF library, progress, questions, dedicated customer domain, and the Plutchik-inspired theme choices.
+
