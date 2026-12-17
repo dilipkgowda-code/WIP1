@@ -16,3 +16,9 @@ Thumbs.db
 node_modules/
 dist/
 build/
+
+# Local prototype records and uploaded candidate resumes.
+application-flow/data/
+*.sqlite3
+*.sqlite3-*
+
