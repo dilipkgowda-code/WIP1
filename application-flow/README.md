@@ -23,6 +23,7 @@ Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` in t
 The server hosts the project pages and exposes a small JSON API:
 
 - `GET /api/health` — confirms the server is running.
+- `GET /api/learning/state` / `PUT /api/learning/state` — load and save demo learning progress, questions, saved resources, and trainer assignment state.
 - `GET /api/applications` — returns the demo application list. To filter by candidate, send `X-Demo-Email: candidate@example.com`.
 - `GET /api/candidate/applications` — candidate-safe status view filtered by the demo email header.
 - `GET /api/ats/jobs` — group applications by job for the hirer dashboard.
