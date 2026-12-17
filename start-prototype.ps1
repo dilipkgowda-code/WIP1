@@ -2,6 +2,24 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = $PSScriptRoot
 $pythonCandidates = [System.Collections.Generic.List[string]]::new()
+$envFile = Join-Path $repoRoot ".env"
+
+if (Test-Path -LiteralPath $envFile) {
+    $allowedSettings = @("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "SMTP_USE_SSL")
+    foreach ($line in Get-Content -LiteralPath $envFile) {
+        $setting = $line.Trim()
+        if (-not $setting -or $setting.StartsWith("#")) { continue }
+        $parts = $setting -split "=", 2
+        if ($parts.Count -ne 2) { continue }
+        $name = $parts[0].Trim()
+        if ($name -notin $allowedSettings) { continue }
+        $value = $parts[1].Trim()
+        if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+        [Environment]::SetEnvironmentVariable($name, $value, "Process")
+    }
+}
 
 if ($env:LOCALAPPDATA) {
     foreach ($pythonRoot in @(
