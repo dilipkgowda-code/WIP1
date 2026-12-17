@@ -16,7 +16,7 @@ import sqlite3
 import threading
 from email.message import EmailMessage
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -280,6 +280,18 @@ def send_confirmation(record: dict) -> dict:
     except Exception as exc:
         print(f"Confirmation email delivery failed: {type(exc).__name__}")
         return {"status": "failed", "sentAt": None, "detail": "Email provider delivery failed"}
+
+
+def format_candidate_time(value: str) -> str:
+    """Render ATS interview timestamps for candidates in India Standard Time."""
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        india_time = parsed.astimezone(timezone(timedelta(hours=5, minutes=30), name="IST"))
+        return india_time.strftime("%a, %d %b %Y at %I:%M %p IST").replace(" at 0", " at ")
+    except (TypeError, ValueError):
+        return str(value)
 
 
 def send_candidate_update(record: dict, updates: list[str]) -> dict:
@@ -599,7 +611,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if isinstance(interview, dict):
                         details = "Interview details have been updated."
                         if interview.get("at"):
-                            details += f" Time: {interview['at']}."
+                            details += f" Time: {format_candidate_time(interview['at'])}."
                         if interview.get("format"):
                             details += f" Format: {interview['format']}."
                         if interview.get("note"):
