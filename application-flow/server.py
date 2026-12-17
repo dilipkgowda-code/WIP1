@@ -1,7 +1,7 @@
 """Local demo API for the WIP application flow.
 
 Run from the repository root with: python application-flow/server.py
-Data is held in memory and cleared on restart.
+Demo state is persisted in a local SQLite file under application-flow/data/.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import json
 import os
 import re
 import smtplib
+import sqlite3
 import threading
 from email.message import EmailMessage
 import uuid
@@ -20,12 +21,68 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = Path(os.environ.get(
+    "WIP_DATABASE_PATH",
+    Path(__file__).resolve().parent / "data" / "application-flow.sqlite3",
+))
 LOCK = threading.Lock()
 APPLICATIONS: list[dict] = []
 RESUMES: dict[str, dict] = {}
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 JOBS: dict[str, dict] = {}
+LEARNING_STATE: dict | None = None
 PIPELINE_STAGES = ("Submitted", "Screening", "Assessment", "Interview", "Offer", "Hired", "Rejected", "Withdrawn")
+
+
+def load_store() -> None:
+    """Load the demo's roles, applications, and resumes from local SQLite."""
+    global LEARNING_STATE
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(DB_PATH) as connection:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS app_state "
+            "(state_key TEXT PRIMARY KEY, state_value TEXT NOT NULL)"
+        )
+        rows = dict(connection.execute("SELECT state_key, state_value FROM app_state"))
+    APPLICATIONS.clear()
+    APPLICATIONS.extend(json.loads(rows.get("applications", "[]")))
+    JOBS.clear()
+    JOBS.update({job["jobId"]: job for job in json.loads(rows.get("jobs", "[]"))})
+    saved_resumes = json.loads(rows.get("resumes", "{}"))
+    RESUMES.clear()
+    RESUMES.update({
+        key: {**resume, "content": base64.b64decode(resume["content"])}
+        for key, resume in saved_resumes.items()
+    })
+    LEARNING_STATE = json.loads(rows["learning"]) if rows.get("learning") not in (None, "null") else None
+
+
+def save_store() -> None:
+    """Persist the in-memory demo state so it survives a server restart."""
+    saved_resumes = {
+        key: {**resume, "content": base64.b64encode(resume["content"]).decode("ascii")}
+        for key, resume in RESUMES.items()
+    }
+    states = {
+        "applications": json.dumps(APPLICATIONS, ensure_ascii=False),
+        "jobs": json.dumps(list(JOBS.values()), ensure_ascii=False),
+        "resumes": json.dumps(saved_resumes, ensure_ascii=False),
+        "learning": json.dumps(LEARNING_STATE, ensure_ascii=False),
+    }
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(DB_PATH) as connection:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS app_state "
+            "(state_key TEXT PRIMARY KEY, state_value TEXT NOT NULL)"
+        )
+        connection.executemany(
+            "INSERT INTO app_state(state_key, state_value) VALUES (?, ?) "
+            "ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value",
+            states.items(),
+        )
+
+
+load_store()
 
 
 class BooleanSearch:
@@ -223,6 +280,45 @@ def send_confirmation(record: dict) -> dict:
         return {"status": "failed", "sentAt": None, "detail": "Email provider delivery failed"}
 
 
+def send_candidate_update(record: dict, updates: list[str]) -> dict:
+    """Send the candidate a status/interview/outcome update when SMTP is configured."""
+    host = os.getenv("SMTP_HOST")
+    sender = os.getenv("SMTP_FROM")
+    if not host or not sender:
+        return {"status": "not_configured", "sentAt": None}
+    message = EmailMessage()
+    message["Subject"] = f"Update on your application: {record['jobTitle']}"
+    message["From"] = sender
+    message["To"] = record["candidateEmail"]
+    body = (
+        f"Hello {record['candidateName']},\n\n"
+        f"There is an update on your application for {record['jobTitle']} "
+        f"(reference {record['id']}):\n\n"
+        + "\n".join(f"- {update}" for update in updates)
+        + "\n\nRegards,\nTalent Acquisition"
+    )
+    message.set_content(body)
+    port = int(os.getenv("SMTP_PORT", "587"))
+    username = os.getenv("SMTP_USER")
+    password = os.getenv("SMTP_PASSWORD")
+    try:
+        if os.getenv("SMTP_USE_SSL", "false").lower() == "true":
+            with smtplib.SMTP_SSL(host, port, timeout=15) as client:
+                if username:
+                    client.login(username, password or "")
+                client.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=15) as client:
+                client.starttls()
+                if username:
+                    client.login(username, password or "")
+                client.send_message(message)
+        return {"status": "sent", "sentAt": now_iso()}
+    except Exception as exc:
+        print(f"Candidate update email delivery failed: {type(exc).__name__}")
+        return {"status": "failed", "sentAt": None, "detail": "Email provider delivery failed"}
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -257,6 +353,28 @@ class Handler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/health":
             return self._json(200, {"ok": True, "service": "application-flow-demo"})
+        if parsed.path == "/api/learning/state":
+            with LOCK:
+                return self._json(200, {"state": LEARNING_STATE})
+        if parsed.path == "/api/candidate/applications":
+            # Demo-only email lookup; this is not an authenticated identity check.
+            email = self.headers.get("X-Demo-Email", "").strip().lower()
+            if not email:
+                return self._json(400, {"error": "Enter the email used on your application"})
+            with LOCK:
+                records = [dict(item) for item in APPLICATIONS
+                           if item["candidateEmail"].lower() == email]
+            visible = [{
+                **{key: item.get(key) for key in (
+                    "id", "jobTitle", "candidateEmail", "stage", "createdAt",
+                    "updatedAt", "interview", "result",
+                )},
+                "activity": [event for event in item.get("activity", [])
+                             if event.get("type") in (
+                                 "submitted", "confirmation_email", "candidate_notification"
+                             )],
+            } for item in records]
+            return self._json(200, {"applications": visible, "count": len(visible)})
         if parsed.path == "/api/applications":
             # Demo-only identity filter. Production requires authenticated roles.
             email = self.headers.get("X-Demo-Email", "").strip().lower()
@@ -314,6 +432,22 @@ class Handler(SimpleHTTPRequestHandler):
             return
         return super().do_GET()
 
+    def do_PUT(self):
+        global LEARNING_STATE
+        if urlparse(self.path).path != "/api/learning/state":
+            return self._json(404, {"error": "Not found"})
+        try:
+            data = self._body()
+        except (ValueError, json.JSONDecodeError) as exc:
+            return self._json(400, {"error": str(exc)})
+        state = data.get("state")
+        if not isinstance(state, dict) or not isinstance(state.get("modules"), list):
+            return self._json(400, {"error": "Learning state must include a modules list"})
+        with LOCK:
+            LEARNING_STATE = state
+            save_store()
+        return self._json(200, {"saved": True})
+
     def do_POST(self):
         route = urlparse(self.path).path
         if route == "/api/jobs":
@@ -326,6 +460,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if job["jobId"] in JOBS:
                     return self._json(409, {"error": "A role with this jobId already exists"})
                 JOBS[job["jobId"]] = job
+                save_store()
             return self._json(201, {"job": job})
         if route != "/api/applications":
             return self._json(404, {"error": "Not found"})
@@ -368,6 +503,9 @@ class Handler(SimpleHTTPRequestHandler):
                               and item["candidateEmail"].lower() == email), None)
             if duplicate:
                 return self._json(409, {"error": "You have already applied for this role"})
+            role = JOBS.get(str(data["jobId"]))
+            if role and not role.get("enabled", True):
+                return self._json(409, {"error": "This role is not accepting applications"})
             resume_id = str(uuid.uuid4())
             RESUMES[resume_id] = {
                 "filename": filename,
@@ -397,11 +535,9 @@ class Handler(SimpleHTTPRequestHandler):
                 "activity": [{"type": "submitted", "at": now_iso(),
                               "message": "Application received"}],
             }
-            role = JOBS.get(record["jobId"])
-            if role and not role.get("enabled", True):
-                return self._json(409, {"error": "This role is not accepting applications"})
             record["screening"] = screen_candidate(record, role) if role else None
             APPLICATIONS.append(record)
+            save_store()
         email_delivery = send_confirmation(record)
         with LOCK:
             record["confirmationEmail"] = email_delivery
@@ -409,6 +545,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "type": "confirmation_email", "at": now_iso(),
                 "message": f"Candidate confirmation email {email_delivery['status']}",
             })
+            save_store()
         return self._json(201, {"application": record, "confirmationEmail": email_delivery})
 
     def do_PATCH(self):
@@ -429,6 +566,7 @@ class Handler(SimpleHTTPRequestHandler):
                 except ValueError as exc:
                     return self._json(400, {"error": str(exc)})
                 JOBS[job_id] = updated
+                save_store()
             return self._json(200, {"job": updated})
         match = re.fullmatch(r"/api/applications/([a-f0-9-]+)", route)
         if not match:
@@ -442,18 +580,38 @@ class Handler(SimpleHTTPRequestHandler):
             if not record:
                 return self._json(404, {"error": "Application not found"})
             messages = []
+            candidate_updates = []
             if "stage" in data:
                 new_stage = str(data["stage"]).strip()
                 if new_stage not in PIPELINE_STAGES:
                     return self._json(400, {"error": "Invalid ATS stage", "allowedStages": PIPELINE_STAGES})
-                record["stage"] = new_stage
-                messages.append(f"Application stage updated to {record['stage']}")
+                if new_stage != record["stage"]:
+                    record["stage"] = new_stage
+                    messages.append(f"Application stage updated to {record['stage']}")
+                    candidate_updates.append(f"Your application status is now {record['stage']}.")
             if "interview" in data:
-                record["interview"] = data["interview"]
-                messages.append("Interview details updated")
+                interview = data["interview"]
+                if interview != record.get("interview"):
+                    record["interview"] = interview
+                    messages.append("Interview details updated")
+                    if isinstance(interview, dict):
+                        details = "Interview details have been updated."
+                        if interview.get("at"):
+                            details += f" Time: {interview['at']}."
+                        if interview.get("format"):
+                            details += f" Format: {interview['format']}."
+                        if interview.get("note"):
+                            details += f" Details: {interview['note']}"
+                        candidate_updates.append(details)
+                    elif interview is None:
+                        candidate_updates.append("Your interview has been cancelled or removed.")
             if "result" in data:
-                record["result"] = str(data["result"]).strip()
-                messages.append(f"Application result updated: {record['result']}")
+                new_result = str(data["result"]).strip()
+                if new_result != record.get("result", ""):
+                    record["result"] = new_result
+                    messages.append(f"Application result updated: {record['result']}")
+                    if new_result:
+                        candidate_updates.append(f"The hiring team has shared this outcome: {new_result}")
             if not messages:
                 return self._json(400, {"error": "No supported application changes supplied"})
             record["updatedAt"] = now_iso()
@@ -462,20 +620,41 @@ class Handler(SimpleHTTPRequestHandler):
                 for message in messages
             )
             updated = dict(record)
-        return self._json(200, {"application": updated})
+        email_delivery = send_candidate_update(updated, candidate_updates) if candidate_updates else {
+            "status": "not_required", "sentAt": None
+        }
+        if candidate_updates:
+            with LOCK:
+                record = next((item for item in APPLICATIONS if item["id"] == match.group(1)), None)
+                if record:
+                    record["candidateNotification"] = email_delivery
+                    record["activity"].append({
+                        "type": "candidate_notification", "at": now_iso(),
+                        "message": f"Candidate update email {email_delivery['status']}",
+                    })
+                    save_store()
+                    updated = dict(record)
+        else:
+            with LOCK:
+                save_store()
+        return self._json(200, {"application": updated, "candidateNotification": email_delivery})
 
     def log_message(self, format, *args):
         print("%s - %s" % (self.log_date_time_string(), format % args))
 
 
 if __name__ == "__main__":
-    address = ("127.0.0.1", 8000)
+    runtime_port = os.getenv("X_ZOHO_CATALYST_LISTEN_PORT") or os.getenv("PORT")
+    address = ("0.0.0.0", int(runtime_port)) if runtime_port else ("127.0.0.1", 8000)
     server = ThreadingHTTPServer(address, Handler)
-    print(f"Application flow demo: http://{address[0]}:{address[1]}/application-flow/candidate-application.html")
-    print("Demo data is in memory and resets when the server stops. Ctrl+C to stop.")
+    print(f"Application flow demo: http://{address[0]}:{address[1]}/application-flow/login.html")
+    print(f"SQLite demo database: {DB_PATH}")
+    print("Use fictional candidate data only. Ctrl+C to stop.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopping application flow demo server.")
     finally:
         server.server_close()
+
+
