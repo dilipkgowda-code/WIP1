@@ -37,13 +37,13 @@
 <p class="hint"><a href="candidate-tracking.html">Already applied? View your application status</a></p>
 </main>
 <template id="educationTemplate"><div class="repeat"><div class="repeat-head"><strong>Qualification</strong><button class="btn remove" type="button">Remove</button></div><div class="grid">
-<div class="field"><label>Qualification / degree *</label><input data-key="qualification" required placeholder="B.Com, MBA Finance"></div><div class="field"><label>University / institution *</label><input data-key="institution" required></div>
-<div class="field"><label>Start date</label><input data-key="startDate" type="month"></div><div class="field"><label>End date</label><input data-key="endDate" type="month"></div>
-<div class="field wide"><label>Specialization / result (optional)</label><input data-key="specialization"></div></div></div></template>
+<div class="field"><label>Qualification / degree *</label><input data-key="qualification" aria-label="Qualification or degree" required placeholder="B.Com, MBA Finance"></div><div class="field"><label>University / institution *</label><input data-key="institution" aria-label="University or institution" required></div>
+<div class="field"><label>Start date</label><input data-key="startDate" aria-label="Qualification start date" type="month"></div><div class="field"><label>End date</label><input data-key="endDate" aria-label="Qualification end date" type="month"></div>
+<div class="field wide"><label>Specialization / result (optional)</label><input data-key="specialization" aria-label="Specialization or result"></div></div></div></template>
 <template id="experienceTemplate"><div class="repeat"><div class="repeat-head"><strong>Experience</strong><button class="btn remove" type="button">Remove</button></div><div class="grid">
-<div class="field"><label>Employer *</label><input data-key="employer" required></div><div class="field"><label>Job title *</label><input data-key="title" required></div>
-<div class="field"><label>Start date *</label><input data-key="startDate" type="month" required></div><div class="field"><label>End date</label><input data-key="endDate" type="month"></div>
-<div class="field wide"><label>Key responsibilities / achievements</label><textarea data-key="summary"></textarea></div></div></div></template>
+<div class="field"><label>Employer *</label><input data-key="employer" aria-label="Employer" required></div><div class="field"><label>Job title *</label><input data-key="title" aria-label="Job title" required></div>
+<div class="field"><label>Start date *</label><input data-key="startDate" aria-label="Experience start date" type="month" required></div><div class="field"><label>End date</label><input data-key="endDate" aria-label="Experience end date" type="month"></div>
+<div class="field wide"><label>Key responsibilities / achievements</label><textarea data-key="summary" aria-label="Key responsibilities or achievements"></textarea></div></div></div></template>
 <script>
 const educationList=document.querySelector('#educationList'),experienceList=document.querySelector('#experienceList'),jobPicker=document.querySelector('#jobPicker');
 jobPicker.addEventListener('change',()=>{const selected=jobPicker.selectedOptions[0];document.querySelector('#jobId').value=selected?.dataset.jobId||'';document.querySelector('#jobTitle').value=selected?.dataset.jobTitle||''});
