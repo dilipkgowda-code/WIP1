@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f7f1">
+  <title>WIP · Demo sign in</title>
+  <style>
+    :root{--ink:#293a30;--muted:#718075;--green:#2f7652;--green-dark:#285f42;--green-soft:#e8f2e8;--amber:#a86624;--amber-soft:#fff1d7;--paper:#f4f7f1;--line:#dfe7df;--white:#fff}
+    *{box-sizing:border-box}body{min-height:100vh;margin:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 13% 17%,#fff4df 0,transparent 30%),radial-gradient(circle at 89% 82%,#e4f0e4 0,transparent 34%),var(--paper);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,select{font:inherit}.shell{width:min(450px,100%)}.brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px;font-size:16px;font-weight:800}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--amber-soft)}.card{padding:28px;border:1px solid var(--line);border-radius:16px;background:#ffffffed;box-shadow:0 15px 48px #293a3012}.eyebrow{margin:0 0 6px;color:var(--amber);font-size:10px;font-weight:800;letter-spacing:.15em;text-align:center;text-transform:uppercase}h1{margin:0;text-align:center;font-size:27px;letter-spacing:-.04em}.intro{margin:8px auto 21px;color:var(--muted);font-size:12px;text-align:center}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:11px;font-weight:700;color:#536358}.field select{height:43px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}.field select:focus{outline:0;border-color:#5c9470;box-shadow:0 0 0 3px #32724f1a}.button{width:100%;min-height:43px;margin-top:9px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:750}.button:hover{background:var(--green-dark)}.status{min-height:20px;margin:11px 0 0;color:var(--muted);font-size:11px;text-align:center}.routes{display:grid;gap:8px;margin-top:16px}.routes a{padding:9px 11px;border:1px solid var(--line);border-radius:8px;color:var(--green);font-size:11px;font-weight:700;text-align:center;text-decoration:none}.routes a:hover{border-color:#9fbea3;background:#f8fbf7}.note{margin:17px 0 0;padding:10px;border-left:3px solid #dfb568;border-radius:0 7px 7px 0;background:#fffaf0;color:#735c37;font-size:10px}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand"><span class="mark">W</span>WIP <span style="color:var(--muted);font-size:11px;font-weight:500">· FINTECH PEOPLE WORKSPACE</span></div>
+    <section class="card" aria-labelledby="title">
+      <p class="eyebrow">Demo access</p><h1 id="title">Welcome back</h1><p class="intro">Choose a role to open its prototype workspace.</p>
+      <div class="field"><label for="role">Workspace role</label><select id="role"><option value="candidate">Candidate · Applications</option><option value="hirer">Hirer / Admin · Applications</option><option value="learner">Learner · Learning</option><option value="assessor">Assessor / Trainer · Learning</option></select></div>
+      <button id="continue" class="button" type="button">Continue to demo</button><p id="status" class="status" role="status" aria-live="polite"></p>
+      <nav class="routes" aria-label="Direct demo links"><a href="candidate-application.html">Candidate application portal</a><a href="ats-dashboard.html">Hirer application pipeline</a><a href="hirer-job-designer.html">Manage roles and screening criteria</a><a href="../wip_app.html">Existing learning and coaching prototypes</a></nav>
+      <p class="note"><strong>Demo only:</strong> this screen selects a role but does not authenticate users. Use fictional candidate data. Applications are stored in a local SQLite file by the Python server.</p>
+    </section>
+  </main>
+  <script>
+    (()=>{const role=document.querySelector("#role"),status=document.querySelector("#status");document.querySelector("#continue").addEventListener("click",()=>{const routes={candidate:"candidate-application.html",hirer:"ats-dashboard.html",learner:"../wip_learning_portal.html?launch=candidate",assessor:"../wip_learning_portal.html?launch=assessor"};status.textContent="Opening the "+role.options[role.selectedIndex].text+" demo…";location.href=routes[role.value]})})();
+  </script>
+</body>
+</html>
+
