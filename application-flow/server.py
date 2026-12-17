@@ -476,6 +476,47 @@ class Handler(SimpleHTTPRequestHandler):
                 JOBS[job["jobId"]] = job
                 save_store()
             return self._json(201, {"job": job})
+        retry_match = re.fullmatch(r"/api/applications/([a-f0-9-]+)/notifications/retry", route)
+        if retry_match:
+            try:
+                data = self._body()
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._json(400, {"error": str(exc)})
+            retry_type = str(data.get("type", "")).strip().lower()
+            if retry_type not in {"confirmation", "update"}:
+                return self._json(400, {"error": "Notification type must be confirmation or update"})
+            application_id = retry_match.group(1)
+            with LOCK:
+                record = next((item for item in APPLICATIONS if item["id"] == application_id), None)
+                if not record:
+                    return self._json(404, {"error": "Application not found"})
+                status_key = "confirmationEmail" if retry_type == "confirmation" else "candidateNotification"
+                previous_delivery = record.get(status_key) or {}
+                if previous_delivery.get("status") == "sent":
+                    return self._json(409, {"error": "This notification was already sent"})
+                if retry_type == "update":
+                    updates = record.get("lastCandidateUpdates") or []
+                    if not updates:
+                        return self._json(409, {"error": "No candidate-facing update is available to resend"})
+                else:
+                    updates = []
+                retry_record = dict(record)
+            delivery = (send_confirmation(retry_record) if retry_type == "confirmation"
+                        else send_candidate_update(retry_record, updates))
+            with LOCK:
+                record = next((item for item in APPLICATIONS if item["id"] == application_id), None)
+                if not record:
+                    return self._json(404, {"error": "Application not found"})
+                record[status_key] = delivery
+                label = "confirmation" if retry_type == "confirmation" else "update"
+                record.setdefault("activity", []).append({
+                    "type": "confirmation_email" if retry_type == "confirmation" else "candidate_notification",
+                    "at": now_iso(),
+                    "message": f"Candidate {label} email retry {delivery['status']}",
+                })
+                save_store()
+                updated = dict(record)
+            return self._json(200, {"application": updated, "delivery": delivery})
         if route != "/api/applications":
             return self._json(404, {"error": "Not found"})
         try:
@@ -633,6 +674,8 @@ class Handler(SimpleHTTPRequestHandler):
                 {"type": "update", "at": record["updatedAt"], "message": message}
                 for message in messages
             )
+            if candidate_updates:
+                record["lastCandidateUpdates"] = candidate_updates.copy()
             updated = dict(record)
         email_delivery = send_candidate_update(updated, candidate_updates) if candidate_updates else {
             "status": "not_required", "sentAt": None
