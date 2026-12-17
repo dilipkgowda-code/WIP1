@@ -183,7 +183,10 @@ def skill_list(source: dict, field: str) -> list[str]:
 
 
 def build_job(payload: dict, existing: dict | None = None) -> dict:
-    job_id = str(payload.get("jobId", (existing or {}).get("jobId", ""))).strip()
+    existing_id = (existing or {}).get("jobId")
+    if existing_id and "jobId" in payload and str(payload["jobId"]).strip() != existing_id:
+        raise ValueError("Role reference cannot be changed")
+    job_id = existing_id or str(payload.get("jobId", "")).strip()
     title = str(payload.get("jobTitle", (existing or {}).get("jobTitle", ""))).strip()
     if not job_id or not title:
         raise ValueError("jobId and jobTitle are required")
