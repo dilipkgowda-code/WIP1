@@ -16,7 +16,7 @@ The product concept combines recruitment assessment, learning management, and be
 - Priority is provisional and describes likely value/order for discovery; only items listed in the active sprint plan are committed for this week.
 - Story points, delivery dates, and technical designs remain unset until refinement.
 - “Fintech” is the first sample customer context used in the current screens. Confirm whether it is also the first target pilot segment.
-- The current HTML screens are interaction prototypes. They do not establish production security, persistence, or working integrations.
+- The current local web screens and Python/SQLite server are demo prototypes. They provide working local persistence and application workflow paths, but do not establish production security, multi-tenant isolation, or production integrations.
 - “AI” items are product hypotheses. Do not present them as committed functionality until their value, data needs, explainability, and human review have been agreed.
 
 ## Ordered product backlog
