@@ -1,0 +1,47 @@
+$ErrorActionPreference = "Stop"
+
+$repoRoot = $PSScriptRoot
+$pythonCandidates = [System.Collections.Generic.List[string]]::new()
+
+if ($env:LOCALAPPDATA) {
+    foreach ($pythonRoot in @(
+        (Join-Path $env:LOCALAPPDATA "Python"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Python")
+    )) {
+        if (Test-Path -LiteralPath $pythonRoot) {
+            Get-ChildItem -LiteralPath $pythonRoot -Directory -ErrorAction SilentlyContinue |
+                Sort-Object Name -Descending |
+                ForEach-Object {
+                    $candidate = Join-Path $_.FullName "python.exe"
+                    if (Test-Path -LiteralPath $candidate) {
+                        $pythonCandidates.Add($candidate)
+                    }
+                }
+        }
+    }
+}
+
+Get-Command python3.exe, python.exe -CommandType Application -ErrorAction SilentlyContinue |
+    Where-Object { $_.Source -notmatch "\\WindowsApps\\" } |
+    ForEach-Object { $pythonCandidates.Add($_.Source) }
+
+$python = $pythonCandidates | Select-Object -First 1
+if (-not $python) {
+    throw "Python was not found. Install Python 3.10 or later, then run this script again."
+}
+
+Push-Location $repoRoot
+try {
+    Write-Host "Using $python"
+    & $python --version
+    Write-Host "Starting the WIP prototype at http://127.0.0.1:8000/application-flow/login.html"
+    Write-Host "Keep this window open while using the prototype. Press Ctrl+C to stop."
+    & $python "application-flow/server.py"
+    if ($LASTEXITCODE -ne 0) {
+        throw "The prototype server exited with code $LASTEXITCODE."
+    }
+}
+finally {
+    Pop-Location
+}
+
