@@ -187,6 +187,9 @@ def build_job(payload: dict, existing: dict | None = None) -> dict:
     title = str(payload.get("jobTitle", (existing or {}).get("jobTitle", ""))).strip()
     if not job_id or not title:
         raise ValueError("jobId and jobTitle are required")
+    enabled = payload.get("enabled", (existing or {}).get("enabled", True))
+    if not isinstance(enabled, bool):
+        raise ValueError("enabled must be true or false")
     criteria_source = payload.get("screeningCriteria", (existing or {}).get("screeningCriteria", {}))
     if not isinstance(criteria_source, dict):
         raise ValueError("screeningCriteria must be an object")
@@ -202,7 +205,7 @@ def build_job(payload: dict, existing: dict | None = None) -> dict:
         "experienceLevel": str(payload.get("experienceLevel", (existing or {}).get("experienceLevel", ""))).strip(),
         "expertise": str(payload.get("expertise", (existing or {}).get("expertise", ""))).strip(),
         "description": str(payload.get("description", (existing or {}).get("description", ""))).strip(),
-        "enabled": bool(payload.get("enabled", (existing or {}).get("enabled", True))),
+        "enabled": enabled,
         "screeningCriteria": {
             "mandatorySkills": skill_list(criteria_source, "mandatorySkills"),
             "keySkills": skill_list(criteria_source, "keySkills"),
@@ -515,7 +518,7 @@ class Handler(SimpleHTTPRequestHandler):
             data = self._body()
         except (ValueError, json.JSONDecodeError) as exc:
             return self._json(400, {"error": str(exc)})
-        required = ("jobId", "jobTitle", "candidateName", "candidateEmail")
+        required = ("jobId", "candidateName", "candidateEmail")
         if any(not str(data.get(key, "")).strip() for key in required):
             return self._json(400, {"error": "Job and candidate details are required"})
         email = str(data["candidateEmail"]).strip().lower()
@@ -545,14 +548,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"error": "The selected file does not appear to be a DOCX document"})
 
         with LOCK:
+            role = JOBS.get(str(data["jobId"]).strip())
+            if not role:
+                return self._json(404, {"error": "This role is no longer available"})
+            if not role.get("enabled", True):
+                return self._json(409, {"error": "This role is not accepting applications"})
             duplicate = next((item for item in APPLICATIONS
-                              if item["jobId"] == str(data["jobId"])
+                              if item["jobId"] == role["jobId"]
                               and item["candidateEmail"].lower() == email), None)
             if duplicate:
                 return self._json(409, {"error": "You have already applied for this role"})
-            role = JOBS.get(str(data["jobId"]))
-            if role and not role.get("enabled", True):
-                return self._json(409, {"error": "This role is not accepting applications"})
             resume_id = str(uuid.uuid4())
             RESUMES[resume_id] = {
                 "filename": filename,
@@ -561,8 +566,8 @@ class Handler(SimpleHTTPRequestHandler):
             }
             record = {
                 "id": str(uuid.uuid4()),
-                "jobId": str(data["jobId"]),
-                "jobTitle": str(data["jobTitle"]).strip(),
+                "jobId": role["jobId"],
+                "jobTitle": role["jobTitle"],
                 "candidateName": str(data["candidateName"]).strip(),
                 "candidateEmail": email,
                 "phone": str(data.get("phone", "")).strip(),
